@@ -590,6 +590,13 @@ func (view *viewData) setFunc(tag PropertyName, value any) []PropertyName {
 		return view.setDropEffectAllowed(value)
 	}
 
+	if strings.HasPrefix(string(tag), "aria-") {
+		if text, ok := value.(string); ok {
+			view.setRaw(tag, text)
+			return []PropertyName{tag}
+		}
+	}
+
 	return viewStyleSet(view, tag, value)
 }
 
@@ -1004,6 +1011,18 @@ func (view *viewData) propertyChanged(tag PropertyName) {
 		}
 
 	default:
+		textTag := string(tag)
+		if strings.HasPrefix(textTag, "aria-") {
+			if value := view.getRaw(tag); value != nil {
+				if text, ok := value.(string); ok {
+					session.updateProperty(htmlID, textTag, text)
+				}
+			} else {
+				session.removeProperty(htmlID, textTag)
+			}
+			return
+		}
+
 		if cssTag, ok := sizeProperties[tag]; ok && cssTag != "" {
 			if size, ok := sizeProperty(view, tag, session); ok {
 				session.updateCSSProperty(htmlID, cssTag, size.cssString("", session))
@@ -1091,6 +1110,19 @@ func (view *viewData) htmlProperties(self View, buffer *strings.Builder) {
 	if view.frame.Left != 0 || view.frame.Top != 0 || view.frame.Width != 0 || view.frame.Height != 0 {
 		fmt.Fprintf(buffer, ` data-left="%g" data-top="%g" data-width="%g" data-height="%g"`,
 			view.frame.Left, view.frame.Top, view.frame.Width, view.frame.Height)
+	}
+
+	for tag, value := range view.All() {
+		textTag := string(tag)
+		if strings.HasPrefix(textTag, "aria-") {
+			if text, ok := value.(string); ok && text != "" {
+				buffer.WriteRune(' ')
+				buffer.WriteString(textTag)
+				buffer.WriteString(`="`)
+				buffer.WriteString(text)
+				buffer.WriteRune('"')
+			}
+		}
 	}
 }
 
