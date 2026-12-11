@@ -1610,8 +1610,17 @@ func CreatePopupFromObject(session Session, object DataObject, binding any) Popu
 	popup.session = session
 	popup.hotkeys = map[string]func(Popup){}
 
-	for key, value := range object.Properties() {
-		popup.Set(PropertyName(key), value)
+	for key, node := range object.Properties() {
+		switch node.Type() {
+		case TextDataValue:
+			popup.Set(PropertyName(key), node.String())
+
+		case ObjectDataValue:
+			popup.Set(PropertyName(key), node.Object())
+
+		case ArrayDataValue:
+			popup.Set(PropertyName(key), node.Array())
+		}
 	}
 
 	if binding != nil {
